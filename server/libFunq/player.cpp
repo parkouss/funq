@@ -1145,3 +1145,40 @@ QtJson::JsonObject Player::grab_graphics_view(
 
     return result;
 }
+
+QtJson::JsonObject Player::get_tab_text(const QtJson::JsonObject & command)
+{
+    QtJson::JsonObject result;
+
+    // 1. Получаем oid и index из команды
+    if (!command.contains("oid") || !command.contains("index")) {
+        result["error"] = "Missing 'oid' or 'index' parameter";
+        return result;
+    }
+
+    qulonglong oid = command["oid"].toULongLong();
+    int index = command["index"].toInt();
+
+    // 2. Находим зарегистрированный QObject
+    QObject *obj = registeredObject(oid);
+    if (!obj) {
+        result["error"] = "Object not found";
+        return result;
+    }
+
+    // 3. Пытаемся привести к QTabWidget
+    QTabWidget *tabWidget = qobject_cast<QTabWidget*>(obj);
+    if (!tabWidget) {
+        result["error"] = "Object is not a QTabWidget";
+        return result;
+    }
+
+    // 4. Получаем текст вкладки и возвращаем
+    if (index >= 0 && index < tabWidget->count()) {
+        result["text"] = tabWidget->tabText(index);
+    } else {
+        result["error"] = "Invalid tab index";
+    }
+
+    return result;
+}
